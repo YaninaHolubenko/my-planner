@@ -3,6 +3,13 @@
 A full-stack task planner: Node.js, Express, PostgreSQL (API) and React (client).
 Everything is on one page: a greeting, a clock, a summary of your day, a monthly calendar and a list of all your tasks.
 
+## Live Demo
+
+- **Client:** https://my-planner-phak.onrender.com
+- **API:** https://my-planner-server-qb49.onrender.com
+
+The app uses free hosting, so the first load can take up to a minute while the server wakes up.
+
 ## Features
 
 - **Account**
