@@ -1,0 +1,14 @@
+.day-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.day-tasks-title {
+  font-size: var(--font-size-lg);
+}
+
+.day-tasks-summary {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}

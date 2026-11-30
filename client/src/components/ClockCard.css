@@ -1,0 +1,28 @@
+.clock-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-height: 160px;
+  text-align: center;
+  background: var(--color-blue);
+}
+
+.clock-time {
+  font-size: var(--font-size-5xl);
+  font-weight: 300;
+  line-height: 1;
+  color: var(--color-text);
+}
+
+.clock-date {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 600px) {
+  .clock-time {
+    font-size: var(--font-size-4xl);
+  }
+}

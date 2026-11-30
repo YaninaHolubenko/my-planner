@@ -1,0 +1,36 @@
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  padding: var(--space-lg);
+  overflow-y: auto;
+  background: var(--color-overlay);
+}
+
+.modal {
+  width: 100%;
+  max-width: 480px;
+  margin: auto;
+  padding: var(--space-xl);
+  background: var(--color-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-lg);
+}
+
+.modal-header h2 {
+  font-size: var(--font-size-xl);
+}
+
+@media (max-width: 600px) {
+  .modal {
+    padding: var(--space-lg);
+  }
+}

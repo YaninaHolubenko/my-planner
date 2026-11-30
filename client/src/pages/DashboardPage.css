@@ -1,0 +1,89 @@
+.dashboard-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 var(--space-xl) var(--space-3xl);
+}
+
+.dashboard {
+  display: grid;
+  grid-template-columns: 380px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    'side greeting'
+    'side tasks';
+  align-items: start;
+  gap: var(--space-lg);
+}
+
+.greeting-card {
+  grid-area: greeting;
+}
+
+.dashboard-side {
+  grid-area: side;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.dashboard .all-tasks {
+  grid-area: tasks;
+}
+
+.dashboard-top-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-lg);
+}
+
+.calendar-card {
+  background: var(--color-green);
+}
+
+.dashboard .card {
+  animation: fade-up 0.4s ease both;
+}
+
+.dashboard .greeting-card,
+.dashboard .all-tasks {
+  animation-delay: 0.1s;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 960px) {
+  .dashboard {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas:
+      'greeting'
+      'side'
+      'tasks';
+  }
+}
+
+@media (max-width: 600px) {
+  .dashboard-page,
+  .dashboard,
+  .dashboard-side,
+  .dashboard-top-row {
+    gap: var(--space-md);
+  }
+
+  .dashboard-page {
+    padding: 0 var(--space-md) var(--space-2xl);
+  }
+}

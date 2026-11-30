@@ -1,33 +1,53 @@
-// server/controllers/usersController.js
-const pool = require('../db');
+const bcrypt = require('bcrypt');
+const { SALT_ROUNDS } = require('../config');
+const { findUserById, findUserByEmail, updateUserById, deleteUserById } = require('../queries/users');
+const { clearAuthCookie } = require('../middleware/auth');
 
-const isEmail = (v) => typeof v === 'string' && /\S+@\S+\.\S+/.test(v);
+const updateProfile = async (req, res, next) => {
+  try {
+    const { currentPassword, newEmail, newPassword } = req.body;
 
-const updateMe = async (req, res) => {
-  const currentEmail = req.user.email;
-  const nextEmail = (req.body?.email || '').toLowerCase().trim();
+    const user = await findUserById(req.userId);
 
-  if (!isEmail(nextEmail)) {
-    return res.status(400).json({ detail: 'Invalid email' });
+    const isPasswordCorrect = await bcrypt.compare(currentPassword, user.hashed_password);
+    if (!isPasswordCorrect) {
+      return res.status(400).json({ error: 'Current password is wrong.' });
+    }
+
+    const email = newEmail || user.email;
+
+    if (newEmail && email === user.email && !newPassword) {
+      return res.status(400).json({ error: 'This is already your email.' });
+    }
+
+    if (email !== user.email) {
+      const existingUser = await findUserByEmail(email);
+      if (existingUser) {
+        return res.status(409).json({ error: 'An account with this email already exists.' });
+      }
+    }
+
+    const hashedPassword = newPassword
+      ? await bcrypt.hash(newPassword, SALT_ROUNDS)
+      : user.hashed_password;
+
+    await updateUserById(user.id, email, hashedPassword);
+
+    res.json({ email });
+  } catch (error) {
+    next(error);
   }
-
-  const result = await pool.query(
-    'UPDATE users SET email = $1 WHERE email = $2 RETURNING email',
-    [nextEmail, currentEmail]
-  );
-
-  if (result.rows.length === 0) {
-    return res.status(404).json({ detail: 'User not found' });
-  }
-
-  res.json({ email: result.rows[0].email });
 };
 
-const deleteMe = async (req, res) => {
-  const email = req.user.email;
-  await pool.query('DELETE FROM todos WHERE user_email = $1', [email]);
-  await pool.query('DELETE FROM users WHERE email = $1', [email]);
-  res.status(204).end();
+const deleteAccount = async (req, res, next) => {
+  try {
+    await deleteUserById(req.userId);
+
+    clearAuthCookie(res);
+    res.status(204).end();
+  } catch (error) {
+    next(error);
+  }
 };
 
-module.exports = { updateMe, deleteMe };
+module.exports = { updateProfile, deleteAccount };

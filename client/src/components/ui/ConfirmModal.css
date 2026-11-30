@@ -1,0 +1,9 @@
+.confirm-item {
+  margin-bottom: var(--space-xl);
+  padding: var(--space-md) var(--space-lg);
+  font-weight: 500;
+  background: var(--color-field);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}

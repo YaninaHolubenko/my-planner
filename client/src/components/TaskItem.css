@@ -1,0 +1,185 @@
+.task-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 140px auto;
+  grid-template-areas:
+    'check text progress actions'
+    'error error error error';
+  align-items: center;
+  gap: 0 var(--space-md);
+  padding: var(--space-md) var(--space-lg);
+  background: var(--task-background);
+  border: 1px solid var(--color-line);
+  border-left: 4px solid var(--task-color);
+  border-radius: var(--radius-md);
+  transition:
+    background-color var(--transition),
+    border-color var(--transition),
+    box-shadow var(--transition);
+}
+
+.task-item:hover {
+  background: var(--color-field);
+  border-color: var(--color-line-strong);
+  border-left-color: var(--task-color);
+  box-shadow: var(--shadow-hover);
+}
+
+.task-item-high {
+  --task-color: var(--color-pink-strong);
+  --task-background: var(--color-pink);
+}
+
+.task-item-medium {
+  --task-color: var(--color-yellow-strong);
+  --task-background: var(--color-yellow);
+}
+
+.task-item-low {
+  --task-color: var(--color-green-strong);
+  --task-background: var(--color-green);
+}
+
+.task-item-compact {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'check text actions'
+    'error error error';
+  padding: var(--space-sm) var(--space-md);
+}
+
+.check-button {
+  grid-area: check;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  color: var(--color-card);
+  background: transparent;
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius-round);
+  cursor: pointer;
+  transition:
+    background-color var(--transition),
+    border-color var(--transition);
+}
+
+.check-button:hover:not(:disabled) {
+  background: var(--color-primary-light);
+}
+
+.task-item-completed .check-button,
+.task-item-completed .check-button:hover:not(:disabled) {
+  background: var(--color-primary);
+}
+
+.task-item-text {
+  grid-area: text;
+  min-width: 0;
+}
+
+.task-item-title {
+  font-size: var(--font-size-md);
+  overflow-wrap: anywhere;
+}
+
+.task-item-completed .task-item-title {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+.task-item-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.due-date-overdue {
+  font-weight: 500;
+  color: var(--color-pink-dark);
+}
+
+.priority {
+  padding: 0 var(--space-sm);
+  border: 1px solid;
+  border-radius: var(--radius-round);
+}
+
+.priority-low {
+  color: var(--color-green-dark);
+  background: var(--color-green);
+  border-color: var(--color-green-strong);
+}
+
+.priority-medium {
+  color: var(--color-yellow-dark);
+  background: var(--color-yellow);
+  border-color: var(--color-yellow-strong);
+}
+
+.priority-high {
+  color: var(--color-pink-dark);
+  background: var(--color-pink);
+  border-color: var(--color-pink-strong);
+}
+
+.task-item .progress {
+  grid-area: progress;
+}
+
+.task-item:hover .progress-track {
+  background: var(--color-background);
+}
+
+.task-item-actions {
+  grid-area: actions;
+  display: flex;
+}
+
+.task-item .alert {
+  grid-area: error;
+  margin-top: var(--space-sm);
+}
+
+@media (max-width: 600px) {
+  .task-item {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'check text text'
+      '. progress actions'
+      'error error error';
+    row-gap: var(--space-xs);
+  }
+
+  .task-item-compact {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'check text'
+      '. actions'
+      'error error';
+  }
+
+  .task-item-compact .task-item-actions {
+    justify-content: flex-end;
+  }
+
+  .check-button {
+    position: relative;
+    width: 28px;
+    height: 28px;
+  }
+
+  .check-button::before {
+    content: '';
+    position: absolute;
+    inset: -8px;
+  }
+
+  .task-item-actions .button-icon svg {
+    width: 20px;
+    height: 20px;
+  }
+}

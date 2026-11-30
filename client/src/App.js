@@ -1,236 +1,123 @@
-// client/src/App.js
-import ListHeader from './components/ListHeader'
-import ListItem from './components/ListItem'
-import Profile from './components/Profile'
-import Auth from './components/Auth'
-import Topbar from './components/Topbar'
-import { AnimatePresence, motion } from 'framer-motion'
-import Button from './components/ui/Button'
-import './App.css'
-import './components/Filters.css'
-import { useEffect, useMemo, useState } from 'react'
-
-const MotionButton = motion(Button)
+import { useCallback, useEffect, useState } from 'react';
+import { AnimatePresence, MotionConfig } from 'framer-motion';
+import ConnectionNotice from './components/ConnectionNotice';
+import Header from './components/Header';
+import ProfileModal from './components/ProfileModal';
+import Loader from './components/ui/Loader';
+import AuthPage from './pages/AuthPage';
+import DashboardPage from './pages/DashboardPage';
+import { getCurrentUser, logOut, SESSION_EXPIRED_MESSAGE } from './api';
 
 const App = () => {
-  // session state
-  const [userEmail, setUserEmail] = useState(null)
-  const [checkingSession, setCheckingSession] = useState(true)
+  // Starting values for the app state;
+  const [userEmail, setUserEmail] = useState(null);
+  // True while we ask the server if the user is already logged in;
+  const [isCheckingSession, setIsCheckingSession] = useState(true);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [authMessage, setAuthMessage] = useState('');
 
-  // tasks state
-  const [tasks, setTasks] = useState([])
-  const [loading, setLoading] = useState(false)
+  // useCallback keeps the same function between renders, so the useEffect below runs only once;
+  const showAuthPage = useCallback((message) => {
+    setUserEmail(null);
+    setIsProfileOpen(false);
+    setAuthMessage(message);
+  }, []);
 
-  // UI state
-  const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState('all')
-  const [sortKey, setSortKey] = useState('date')
-  const [view, setView] = useState('tasks') // 'tasks' | 'profile'
-
-  const hasAuthFlag = () => {
-    try { return localStorage.getItem('hasAuth') === '1' } catch { return false }
-  }
-
+  /* On first load, ask the server who is logged in and save the email (null if nobody).
+  finally always runs: the session check is over, so the loader hides; */
   useEffect(() => {
-    const loadSession = async () => {
-      // do not hit /me when we know there is no auth
-      if (!hasAuthFlag()) {
-        setUserEmail(null)
-        setCheckingSession(false)
-        return
-      }
-
+    const checkSession = async () => {
       try {
-        const res = await fetch(`${process.env.REACT_APP_SERVERURL}/me`, {
-          credentials: 'include',
-        })
-
-        if (res.ok) {
-          const json = await res.json()
-          setUserEmail(json?.email || null)
-        } else {
-          // if server says 401, forget the local flag to avoid future calls
-          try { localStorage.removeItem('hasAuth') } catch {}
-          setUserEmail(null)
-        }
-      } catch {
-        setUserEmail(null)
+        const user = await getCurrentUser();
+        setUserEmail(user.email);
+      } catch (error) {
+        console.error(error);
       } finally {
-        setCheckingSession(false)
+        setIsCheckingSession(false);
       }
-    }
-    loadSession()
-  }, [])
+    };
 
-  // stick body padding when topbar is visible
+    checkSession();
+  }, []);
+
+  /* Listen for the "session-expired" event from api.js and show the login page with a message.
+  return removes the listener, so it is never added twice; */
   useEffect(() => {
-    const cls = 'with-topbar'
-    if (userEmail) document.body.classList.add(cls)
-    else document.body.classList.remove(cls)
-    return () => document.body.classList.remove(cls)
-  }, [userEmail])
+    const handleSessionExpired = () => {
+      showAuthPage(SESSION_EXPIRED_MESSAGE);
+    };
 
-  const getData = async () => {
-    if (!userEmail) return
-    setLoading(true)
+    window.addEventListener('session-expired', handleSessionExpired);
+
+    return () => {
+      window.removeEventListener('session-expired', handleSessionExpired);
+    };
+  }, [showAuthPage]);
+
+  const handleLogin = (email) => {
+    setUserEmail(email);
+    setAuthMessage('');
+  };
+
+  const handleLogout = async () => {
     try {
-      const response = await fetch(
-        `${process.env.REACT_APP_SERVERURL}/todos/${encodeURIComponent(userEmail)}`,
-        { method: 'GET', credentials: 'include' }
-      )
-      if (!response.ok) throw new Error('Failed to load tasks')
-      const json = await response.json()
-      setTasks(Array.isArray(json) ? json : [])
-    } catch (err) {
-      console.error(err)
-      setTasks([])
-    } finally {
-      setLoading(false)
+      await logOut();
+    } catch (error) {
+      console.error(error);
     }
-  }
 
-  useEffect(() => {
-    if (userEmail && view === 'tasks') getData()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userEmail, view])
+    showAuthPage('');
+  };
 
-  const clearLegacyCookies = () => {
-    try {
-      document.cookie = 'Email=; Max-Age=0; path=/'
-      document.cookie = 'AuthToken=; Max-Age=0; path=/'
-    } catch {}
-  }
-
-  const signOut = async () => {
-    try {
-      await fetch(`${process.env.REACT_APP_SERVERURL}/logout`, {
-        method: 'POST',
-        credentials: 'include',
-      })
-    } catch (err) {
-      console.error(err)
-    } finally {
-      try { localStorage.removeItem('hasAuth') } catch {}
-      clearLegacyCookies()
-      window.location.reload()
+  const renderContent = () => {
+    if (isCheckingSession) {
+      return (
+        <div className="loading-screen">
+          <Loader text="Connecting to the server…" />
+        </div>
+      );
     }
-  }
 
-  const processedTasks = useMemo(() => {
-    let arr = Array.isArray(tasks) ? [...tasks] : []
+    if (!userEmail) {
+      return (
+        <AuthPage
+          message={authMessage}
+          onMessageClose={() => setAuthMessage('')}
+          onLogin={handleLogin}
+        />
+      );
+    }
 
-    if (filter === 'active') arr = arr.filter((t) => !t.completed)
-    if (filter === 'completed') arr = arr.filter((t) => !!t.completed)
-
-    const q = query.trim().toLowerCase()
-    if (q) arr = arr.filter((t) => (t.title || '').toLowerCase().includes(q))
-
-    arr.sort((a, b) => {
-      if (sortKey === 'priority') return (Number(b.priority ?? 2)) - (Number(a.priority ?? 2))
-      if (sortKey === 'progress') return (Number(b.progress || 0)) - (Number(a.progress || 0))
-      return new Date(b.date) - new Date(a.date)
-    })
-
-    return arr
-  }, [tasks, query, filter, sortKey])
-
-  if (checkingSession) {
     return (
       <>
-        <div className="top-spacer" aria-hidden />
-        <div className="app">
-          <p>Loading…</p>
-        </div>
-      </>
-    )
-  }
+        <Header
+          userEmail={userEmail}
+          onProfileClick={() => setIsProfileOpen(true)}
+          onLogout={handleLogout}
+        />
 
-  if (!userEmail) {
-    return (
-      <div className="app">
-        <Auth />
-      </div>
-    )
-  }
+        <DashboardPage userEmail={userEmail} />
+
+        <AnimatePresence>
+          {isProfileOpen && (
+            <ProfileModal
+              userEmail={userEmail}
+              onEmailChange={setUserEmail}
+              onAccountDelete={() => showAuthPage('Your account has been deleted.')}
+              onClose={() => setIsProfileOpen(false)}
+            />
+          )}
+        </AnimatePresence>
+      </>
+    );
+  };
 
   return (
-    <>
-      <Topbar
-        userEmail={userEmail}
-        view={view}
-        onToggle={() => setView(view === 'profile' ? 'tasks' : 'profile')}
-        onSignOut={signOut}
-      />
+    <MotionConfig reducedMotion="user">
+      <ConnectionNotice />
+      {renderContent()}
+    </MotionConfig>
+  );
+};
 
-      {/* ВАЖНО: динамический спейсер, который увеличивается при открытии меню */}
-      <div className="top-spacer" aria-hidden />
-
-      <div className="app">
-        {view === 'profile' ? (
-          <Profile onUpdated={(email) => setUserEmail(email)} />
-        ) : (
-          <>
-            <ListHeader listName="My to-do list" getData={getData} />
-
-            <input
-              placeholder="Search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              aria-label="Search tasks"
-            />
-
-            <div className="chiprow">
-              <motion.div className="chipbar" role="tablist" aria-label="Filter tasks" layout>
-                <MotionButton whileTap={{ scale: 0.98 }} variant="ghost" size="sm"
-                  className={filter === 'all' ? 'active' : ''} onClick={() => setFilter('all')}>
-                  All
-                </MotionButton>
-                <MotionButton whileTap={{ scale: 0.98 }} variant="ghost" size="sm"
-                  className={filter === 'active' ? 'active' : ''} onClick={() => setFilter('active')}>
-                  Active
-                </MotionButton>
-                <MotionButton whileTap={{ scale: 0.98 }} variant="ghost" size="sm"
-                  className={filter === 'completed' ? 'active' : ''} onClick={() => setFilter('completed')}>
-                  Completed
-                </MotionButton>
-              </motion.div>
-
-              <motion.div className="chipbar" role="tablist" aria-label="Sort tasks" layout>
-                <MotionButton whileTap={{ scale: 0.98 }} variant="ghost" size="sm"
-                  className={sortKey === 'date' ? 'active' : ''} onClick={() => setSortKey('date')}>
-                  Date
-                </MotionButton>
-                <MotionButton whileTap={{ scale: 0.98 }} variant="ghost" size="sm"
-                  className={sortKey === 'priority' ? 'active' : ''} onClick={() => setSortKey('priority')}>
-                  Priority
-                </MotionButton>
-                <MotionButton whileTap={{ scale: 0.98 }} variant="ghost" size="sm"
-                  className={sortKey === 'progress' ? 'active' : ''} onClick={() => setSortKey('progress')}>
-                  Progress
-                </MotionButton>
-              </motion.div>
-            </div>
-
-            {loading && <p>Loading…</p>}
-
-            {!loading && processedTasks.length === 0 && (
-              <p className="empty-hint">No tasks yet. Create your first one!</p>
-            )}
-
-            {!loading && (
-              <ul style={{ padding: 0, margin: 0, listStyle: 'none' }}>
-                <AnimatePresence initial={false}>
-                  {processedTasks.map((task) => (
-                    <ListItem key={task.id} task={task} getData={getData} />
-                  ))}
-                </AnimatePresence>
-              </ul>
-            )}
-          </>
-        )}
-      </div>
-    </>
-  )
-}
-
-export default App
+export default App;

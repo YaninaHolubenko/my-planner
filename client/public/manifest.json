@@ -1,6 +1,6 @@
 {
-  "short_name": "Todo",
-  "name": "Todo App",
+  "short_name": "My Planner",
+  "name": "My Planner: tasks and calendar",
   "icons": [
     {
       "src": "favicon.ico",
@@ -20,6 +20,6 @@
   ],
   "start_url": ".",
   "display": "standalone",
-  "theme_color": "#000000",
-  "background_color": "#ffffff"
+  "theme_color": "#ece4da",
+  "background_color": "#ece4da"
 }

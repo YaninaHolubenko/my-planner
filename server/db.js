@@ -1,46 +1,19 @@
-/* server/db.js */
-const { Pool } = require('pg');
-require('dotenv').config();
+const { Pool, types } = require('pg');
+const { DATABASE_URL } = require('./config');
 
-const isProd = process.env.NODE_ENV === 'production';
+// Keep task due dates as "YYYY-MM-DD" text, so they don't shift by a day in the calendar;
+const DATE_TYPE_ID = 1082;
 
-const toInt = (v, def) => {
-  const n = parseInt(String(v ?? ''), 10);
-  return Number.isFinite(n) ? n : def;
-};
+types.setTypeParser(DATE_TYPE_ID, (value) => value);
 
-const basePoolOpts = {
-  // Pool sizing & timeouts
-  max: toInt(process.env.PGPOOL_MAX, 10),                     // total connections
-  idleTimeoutMillis: toInt(process.env.PG_IDLE_TIMEOUT, 30000), // 30s
-  connectionTimeoutMillis: toInt(process.env.PG_CONNECT_TIMEOUT, 10000), // 10s
-  keepAlive: true,
+/* Pool keeps a few database connections ready to reuse.
+SSL comes from the database address (sslmode=require in DATABASE_URL); */
+const pool = new Pool({
+  connectionString: DATABASE_URL,
+});
 
-  // Optional server-side timeouts (supported by node-postgres)
-  statement_timeout: toInt(process.env.PG_STATEMENT_TIMEOUT, 0),                  // 0 = no timeout
-  query_timeout: toInt(process.env.PG_QUERY_TIMEOUT, 0),                          // client-side
-  idle_in_transaction_session_timeout: toInt(process.env.PG_IDLE_TX_TIMEOUT, 0),  // 0 = no timeout
-};
-
-const pool = process.env.DATABASE_URL
-  ? new Pool({
-      connectionString: process.env.DATABASE_URL,
-      ssl: isProd ? { rejectUnauthorized: false } : false, // managed Postgres typically requires SSL
-      ...basePoolOpts,
-    })
-  : new Pool({
-      user: process.env.PGUSER || process.env.USERNAME,
-      password: process.env.PGPASSWORD || process.env.PASSWORD,
-      host: process.env.PGHOST || process.env.HOST || 'localhost',
-      port: toInt(process.env.PGPORT || process.env.DBPORT, 5432),
-      database: process.env.PGDATABASE || 'todoapp',
-      ssl: false,
-      ...basePoolOpts,
-    });
-
-// Helpful safety net: log unexpected client errors to avoid silent crashes
-pool.on('error', (err) => {
-  console.error('[pg:pool:error]', err);
+pool.on('error', (error) => {
+  console.error('Database connection error:', error.message);
 });
 
 module.exports = pool;

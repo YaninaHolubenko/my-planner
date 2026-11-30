@@ -1,0 +1,78 @@
+.calendar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.calendar-month {
+  font-size: var(--font-size-lg);
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.calendar-week-day {
+  padding-bottom: var(--space-xs);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.calendar-day {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 38px;
+  padding: 0;
+  font-size: var(--font-size-sm);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition:
+    background-color var(--transition),
+    color var(--transition);
+}
+
+.calendar-day:hover {
+  background: var(--color-primary-light);
+}
+
+.calendar-day-today {
+  font-weight: 600;
+  border-color: var(--color-primary);
+}
+
+.calendar-day-selected,
+.calendar-day-selected:hover {
+  color: var(--color-card);
+  background: var(--color-primary);
+}
+
+.calendar-dot {
+  position: absolute;
+  bottom: 3px;
+  width: 4px;
+  height: 4px;
+  background: var(--color-primary);
+  border-radius: var(--radius-round);
+}
+
+.calendar-day-selected .calendar-dot {
+  background: var(--color-card);
+}
+
+@media (max-width: 600px) {
+  .calendar-day {
+    font-size: var(--font-size-md);
+  }
+}
